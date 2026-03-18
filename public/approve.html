@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PayFlow - 审批中心</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#F2F4F7;--white:#FFFFFF;--s2:#F8F9FB;--border:#E3E7EF;--border2:#C9D0DC;
+  --t1:#0D1117;--t2:#4A5568;--t3:#9AA3B2;
+  --blue:#1B5BF7;--blue-h:#1448D4;--blue-l:#EBF0FF;
+  --green:#0C8A5E;--green-l:#E4F7F0;
+  --red:#D93025;--red-l:#FDECEA;
+  --amber:#B45309;--amber-l:#FEF3C7;
+  --violet:#6D28D9;--violet-l:#F3EEFF;
+  --mono:'DM Mono',monospace;--r:14px;--rs:9px;
+  --sh:0 1px 3px rgba(13,17,23,.07),0 4px 14px rgba(13,17,23,.05);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{font-family:'Noto Sans SC',-apple-system,sans-serif;background:var(--bg);color:var(--t1);font-size:14px;line-height:1.5;min-height:100vh}
+
+.page{max-width:720px;margin:0 auto;padding:24px 16px 80px}
+.header{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--blue);display:flex;align-items:center;justify-content:center;font-size:20px}
+.logo-text{font-size:18px;font-weight:800}
+
+.card{background:var(--white);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden;margin-bottom:16px}
+.ch{padding:16px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.ch-title{font-size:14px;font-weight:700}
+.cb{padding:22px}
+
+.status-banner{padding:16px 20px;border-radius:var(--r);display:flex;align-items:center;gap:12px;margin-bottom:16px;font-size:14px;font-weight:700}
+.status-banner.pending{background:var(--amber-l);color:var(--amber);border:1.5px solid #FCD34D}
+.status-banner.approved{background:var(--green-l);color:var(--green);border:1.5px solid #6EE7C0}
+.status-banner.rejected{background:var(--red-l);color:var(--red);border:1.5px solid #FCA5A5}
+
+.row{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border);gap:12px}
+.row:last-child{border:none}
+.row-label{font-size:12px;color:var(--t3);min-width:90px;flex-shrink:0}
+.row-value{font-size:13px;font-weight:600;text-align:right;word-break:break-all}
+.row-value.mono{font-family:var(--mono);font-size:12px}
+.row-value.amount{font-family:var(--mono);font-size:20px;font-weight:800;color:var(--t1)}
+
+.flow{display:flex;flex-direction:column;gap:0}
+.flow-step{display:flex;gap:12px}
+.flow-left{display:flex;flex-direction:column;align-items:center}
+.flow-dot{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;border:2px solid;flex-shrink:0}
+.flow-dot.done{border-color:var(--green);background:var(--green-l);color:var(--green)}
+.flow-dot.current{border-color:var(--blue);background:var(--blue-l);color:var(--blue);box-shadow:0 0 0 4px var(--blue-l)}
+.flow-dot.wait{border-color:var(--border2);background:var(--s2);color:var(--t3)}
+.flow-line{width:2px;flex:1;min-height:14px;background:var(--border);margin:3px 0}
+.flow-line.done{background:var(--green)}
+.flow-body{padding:4px 0 20px}
+.flow-name{font-size:13px;font-weight:700}
+.flow-meta{font-size:11px;color:var(--t3);margin-top:2px}
+
+.action-area{background:var(--white);border-radius:var(--r);box-shadow:var(--sh);padding:24px;text-align:center}
+.action-title{font-size:15px;font-weight:700;margin-bottom:6px}
+.action-sub{font-size:12px;color:var(--t3);margin-bottom:20px}
+textarea{width:100%;padding:12px;border:1.5px solid var(--border);border-radius:var(--rs);font-family:inherit;font-size:13px;resize:vertical;margin-bottom:16px;outline:none}
+textarea:focus{border-color:var(--blue)}
+.btn-row{display:flex;gap:12px;justify-content:center}
+.btn{padding:12px 32px;border-radius:var(--rs);font-size:15px;font-weight:700;cursor:pointer;border:none;font-family:inherit;transition:all .18s}
+.btn-approve{background:var(--green);color:#fff}
+.btn-approve:hover{background:#0a7251;box-shadow:0 4px 14px rgba(12,138,94,.3);transform:translateY(-1px)}
+.btn-reject{background:var(--white);color:var(--red);border:1.5px solid var(--red)}
+.btn-reject:hover{background:var(--red-l)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+.empty{text-align:center;padding:60px 20px;color:var(--t3)}
+.empty-icon{font-size:48px;margin-bottom:16px}
+
+.loading{text-align:center;padding:80px 20px}
+.loading-spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+@media(max-width:600px){
+  .page{padding:16px 12px 80px}
+  .cb{padding:16px}
+  .btn{padding:10px 20px;font-size:14px}
+}
+</style>
+</head>
+<body>
+
+<div class="page">
+  <div class="header">
+    <div class="logo">💳</div>
+    <div>
+      <div class="logo-text">PayFlow</div>
+      <div style="font-size:11px;color:var(--t3)">审批中心 Approval Center</div>
+    </div>
+  </div>
+
+  <div id="content">
+    <div class="loading">
+      <div class="loading-spinner"></div>
+      <div style="color:var(--t3);font-size:13px">加载中 Loading...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_BASE = window.location.origin;
+
+// 从URL获取申请ID
+const params = new URLSearchParams(window.location.search);
+const requestId = params.get('id');
+
+const CUR_SYMBOL = {CNY:'¥',USD:'$',EUR:'€',GBP:'£',HKD:'HK$',JPY:'¥',AUD:'A$',SGD:'S$',CAD:'C$'};
+
+async function init() {
+  const el = document.getElementById('content');
+
+  if (!requestId) {
+    // 没有指定ID，显示申请列表
+    await showList(el);
+    return;
+  }
+
+  // 获取指定申请的详情
+  try {
+    const resp = await fetch(`${API_BASE}/api/data?action=get`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: requestId })
+    });
+    const result = await resp.json();
+    if (result.ok) {
+      showDetail(el, result.data);
+    } else {
+      showError(el, result.error);
+    }
+  } catch (e) {
+    // API不可用，显示演示数据
+    showDetail(el, getDemoRequest());
+  }
+}
+
+function showDetail(el, req) {
+  const data = typeof req.form_data === 'string' ? JSON.parse(req.form_data) : (req.form_data || req);
+  const approvers = typeof req.approvers === 'string' ? JSON.parse(req.approvers) : (req.approvers || []);
+  const currentStep = req.current_step || 0;
+  const status = req.status || 'pending';
+  const cur = data.currency || req.currency || 'CNY';
+  const sym = CUR_SYMBOL[cur] || cur + ' ';
+  const amt = data.amount || req.amount || 0;
+
+  const statusLabels = {
+    pending: { icon: '⏳', text: '待审批 Pending Approval', cls: 'pending' },
+    approved: { icon: '✅', text: '已通过 Approved', cls: 'approved' },
+    rejected: { icon: '❌', text: '已拒绝 Rejected', cls: 'rejected' },
+  };
+  const st = statusLabels[status] || statusLabels.pending;
+
+  el.innerHTML = `
+    <div class="status-banner ${st.cls}">${st.icon} ${st.text}</div>
+
+    <!-- 金额摘要 -->
+    <div class="card">
+      <div class="cb" style="text-align:center;padding:28px 22px">
+        <div style="font-size:13px;color:var(--t3);margin-bottom:4px">付款金额 Payment Amount</div>
+        <div class="row-value amount">${sym}${Number(amt).toLocaleString('en-US',{minimumFractionDigits:2})}</div>
+        <div style="font-size:12px;color:var(--t2);margin-top:6px">${data.payee_name || req.payee_name || '—'}</div>
+        <div style="margin-top:12px;display:inline-block;padding:3px 12px;border-radius:20px;font-size:11px;font-weight:700;background:var(--s2);color:var(--t2);border:1px solid var(--border)">
+          ${req.id || requestId || 'PAY-DEMO'}
+        </div>
+      </div>
+    </div>
+
+    <!-- 付款详情 -->
+    <div class="card">
+      <div class="ch"><div class="ch-title">📋 付款详情 Payment Details</div></div>
+      <div class="cb" style="padding:0 22px">
+        <div class="row"><div class="row-label">申请人</div><div class="row-value">${req.applicant_name || req.applicant?.name || data.submitter_name || '—'}</div></div>
+        <div class="row"><div class="row-label">收款方</div><div class="row-value">${data.payee_name || req.payee_name || '—'}</div></div>
+        <div class="row"><div class="row-label">金额</div><div class="row-value mono">${cur} ${Number(amt).toLocaleString('en-US',{minimumFractionDigits:2})}</div></div>
+        <div class="row"><div class="row-label">用途</div><div class="row-value">${data.purpose || req.purpose || '—'}</div></div>
+        <div class="row"><div class="row-label">发票号</div><div class="row-value mono">${data.invoice_no || req.invoice_no || '—'}</div></div>
+        <div class="row"><div class="row-label">付款公司</div><div class="row-value">${data.entity || '—'}</div></div>
+        <div class="row"><div class="row-label">部门</div><div class="row-value">${data.dept || '—'}</div></div>
+        ${data.swift ? `<div class="row"><div class="row-label">SWIFT</div><div class="row-value mono">${data.swift}</div></div>` : ''}
+        ${data.bank_name ? `<div class="row"><div class="row-label">开户行</div><div class="row-value">${data.bank_name}</div></div>` : ''}
+        ${data.account_no ? `<div class="row"><div class="row-label">账号</div><div class="row-value mono">${data.account_no}</div></div>` : ''}
+      </div>
+    </div>
+
+    <!-- 审批流 -->
+    <div class="card">
+      <div class="ch"><div class="ch-title">⟳ 审批流程 Approval Flow</div>
+        <span style="font-size:11px;color:var(--t3)">第 ${currentStep + 1} / ${approvers.length || 4} 步</span>
+      </div>
+      <div class="cb" style="padding:16px 22px">
+        <div class="flow">
+          ${(approvers.length ? approvers : [{name:'Lexie Xu',role:'初审'},{name:'部门审批人',role:'部门审批'},{name:'大额审批人',role:'大额审批'},{name:'财务组',role:'执行付款'}]).map((a, i) => {
+            const isLast = i === approvers.length - 1 || (!approvers.length && i === 3);
+            const isDone = i < currentStep;
+            const isCurrent = i === currentStep && status === 'pending';
+            const dotCls = isDone ? 'done' : isCurrent ? 'current' : 'wait';
+            const dotText = isDone ? '✓' : i + 1;
+            return `
+              <div class="flow-step">
+                <div class="flow-left">
+                  <div class="flow-dot ${dotCls}">${dotText}</div>
+                  ${!isLast ? `<div class="flow-line ${isDone ? 'done' : ''}"></div>` : ''}
+                </div>
+                <div class="flow-body">
+                  <div class="flow-name">${a.name || '—'}</div>
+                  <div class="flow-meta">${a.role || ''}${isDone ? ' · ✅ 已通过' : isCurrent ? ' · ⏳ 等待审批' : ''}</div>
+                </div>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+
+    <!-- 审批操作区 -->
+    ${status === 'pending' ? `
+    <div class="action-area" id="actionArea">
+      <div class="action-title">请审批此付款申请</div>
+      <div class="action-sub">审批通过后将自动通知下一位审批人</div>
+      <textarea id="commentInput" rows="3" placeholder="审批意见（选填）..."></textarea>
+      <div class="btn-row">
+        <button class="btn btn-reject" onclick="doAction('reject')">❌ 拒绝 Reject</button>
+        <button class="btn btn-approve" onclick="doAction('approve')">✅ 通过 Approve</button>
+      </div>
+    </div>` : `
+    <div class="action-area">
+      <div style="font-size:36px;margin-bottom:12px">${status === 'approved' ? '✅' : '❌'}</div>
+      <div class="action-title">${status === 'approved' ? '此申请已全部通过' : '此申请已被拒绝'}</div>
+      <div class="action-sub">${status === 'approved' ? '财务团队将安排付款' : req.rejection_comment ? '原因：' + req.rejection_comment : ''}</div>
+    </div>`}
+  `;
+}
+
+async function doAction(action) {
+  const comment = document.getElementById('commentInput')?.value || '';
+  const btns = document.querySelectorAll('.action-area .btn');
+  btns.forEach(b => b.disabled = true);
+
+  try {
+    const resp = await fetch(`${API_BASE}/api/data?action=approve`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: requestId, action, comment, approver_email: '' })
+    });
+    const result = await resp.json();
+    if (result.ok) {
+      location.reload();
+    }
+  } catch(e) {
+    // 演示模式
+    const el = document.getElementById('actionArea');
+    if (el) {
+      const icon = action === 'approve' ? '✅' : '❌';
+      const text = action === 'approve' ? '已通过！下一位审批人将收到通知。' : '已拒绝。申请人将收到通知。';
+      el.innerHTML = `<div style="font-size:36px;margin-bottom:12px">${icon}</div><div class="action-title">${text}</div>`;
+    }
+  }
+}
+
+async function showList(el) {
+  let data = [];
+  try {
+    const resp = await fetch(`${API_BASE}/api/data?action=list`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}'
+    });
+    const result = await resp.json();
+    if (result.ok) data = result.data;
+  } catch(e) {}
+
+  if (!data.length) {
+    el.innerHTML = `
+      <div class="empty">
+        <div class="empty-icon">📭</div>
+        <div style="font-size:16px;font-weight:700;margin-bottom:8px">暂无审批记录</div>
+        <div style="font-size:13px;color:var(--t3)">付款申请提交后，审批链接将出现在这里。</div>
+        <div style="margin-top:20px">
+          <a href="/" style="color:var(--blue);font-weight:600;text-decoration:none">← 返回新建申请</a>
+        </div>
+      </div>`;
+    return;
+  }
+
+  const statusIcon = { pending:'⏳', approved:'✅', rejected:'❌' };
+  el.innerHTML = `
+    <div class="card">
+      <div class="ch"><div class="ch-title">📋 审批列表 Approval Queue</div><span style="font-size:12px;color:var(--t3)">${data.length} 条记录</span></div>
+      <div class="cb" style="padding:0">
+        ${data.map(r => {
+          const d = typeof r.form_data === 'string' ? JSON.parse(r.form_data) : (r.form_data || r);
+          const cur = d.currency || r.currency || 'CNY';
+          const sym = CUR_SYMBOL[cur] || '';
+          const amt = d.amount || r.amount || 0;
+          return `
+          <a href="approve.html?id=${r.id}" style="display:flex;align-items:center;gap:14px;padding:16px 22px;border-bottom:1px solid var(--border);text-decoration:none;color:inherit;transition:background .1s"
+             onmouseover="this.style.background='var(--s2)'" onmouseout="this.style.background=''">
+            <div style="font-size:24px">${statusIcon[r.status] || '⏳'}</div>
+            <div style="flex:1;min-width:0">
+              <div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${d.payee_name || r.payee_name || '—'}</div>
+              <div style="font-size:11px;color:var(--t3);margin-top:2px">${r.id} · ${r.created_at ? new Date(r.created_at).toLocaleDateString('zh-CN') : '—'}</div>
+            </div>
+            <div style="text-align:right;flex-shrink:0">
+              <div style="font-family:var(--mono);font-size:14px;font-weight:700">${sym}${Number(amt).toLocaleString('en-US',{minimumFractionDigits:2})}</div>
+              <div style="font-size:10px;color:var(--t3)">${cur}</div>
+            </div>
+            <span style="color:var(--t3)">→</span>
+          </a>`;
+        }).join('')}
+      </div>
+    </div>
+    <div style="text-align:center;margin-top:12px">
+      <a href="/" style="color:var(--blue);font-weight:600;text-decoration:none;font-size:13px">← 返回新建申请</a>
+    </div>`;
+}
+
+function showError(el, err) {
+  el.innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div><div style="font-size:16px;font-weight:700;margin-bottom:8px">未找到该申请</div><div style="font-size:13px;color:var(--t3)">${err || '请检查链接是否正确'}</div><div style="margin-top:20px"><a href="/approve.html" style="color:var(--blue);font-weight:600;text-decoration:none">查看全部审批 →</a></div></div>`;
+}
+
+function getDemoRequest() {
+  return {
+    id: 'PAY-2025-DEMO', status: 'pending', current_step: 1,
+    applicant_name: 'Lexie Xu', payee_name: '腾讯云计算（北京）有限责任公司',
+    amount: 136210, currency: 'CNY', purpose: '云计算服务费', invoice_no: '04920312',
+    approvers: JSON.stringify([{name:'Lexie Xu',role:'初审'},{name:'BingBing',role:'部门审批'},{name:'LX',role:'大额审批'},{name:'财务组',role:'执行付款'}]),
+    form_data: JSON.stringify({payee_name:'腾讯云计算（北京）有限责任公司',amount:136210,currency:'CNY',purpose:'云计算服务费 2025年1月',invoice_no:'04920312',entity:'BitUniverse Ltd.',dept:'技术部',swift:'CMBCCNBS',bank_name:'招商银行',submitter_name:'Lexie Xu'}),
+  };
+}
+
+init();
+</script>
+</body>
+</html>
